@@ -34,6 +34,7 @@ dropbear_conf_url="${REPO}files/dropbear_conf"
 dropbear_dss_url="${REPO}files/dropbear_dss"
 
 export DEBIAN_FRONTEND=noninteractive
+export HOME=/root   # acme.sh & rclone harus pakai /root, bukan "/" saat dijalankan non-interaktif
 
 # --- Get IP Address ---
 export IP=$(curl -sS icanhazip.com)
@@ -423,6 +424,7 @@ function pasang_domain() {
         echo -e "\e[1;32m====================================================${NC}"
         echo -e "\033[91;1m contoh subdomain :\033[0m \033[93mwendi.ssh.cloud\033[0m"
         read -p "SUBDOMAIN :  " host1
+        mkdir -p /var/lib/kyt
         echo "IP=" >> /var/lib/kyt/ipvps.conf
         echo $host1 > /etc/xray/domain
         echo $host1 > /etc/xray/scdomain
