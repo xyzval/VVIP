@@ -150,10 +150,22 @@ function install_packages() {
     clear
     print_install "Installing Required Packages"
 
+    # --- Debian 11 (bullseye) sudah EOL: repo security dikosongkan -> pakai archive resmi
+    if [[ "$os_id" == "debian" && "$os_version" == "11" ]]; then
+        echo -e "${YELLOW}Debian 11 (bullseye) EOL -> mengalihkan mirror ke archive.debian.org${NC}"
+        cp /etc/apt/sources.list /root/sources.list.bak 2>/dev/null
+        cat > /etc/apt/sources.list <<'EOAPT'
+deb http://archive.debian.org/debian bullseye main contrib non-free
+deb http://archive.debian.org/debian bullseye-updates main contrib non-free
+deb http://archive.debian.org/debian-security bullseye-security main contrib non-free
+EOAPT
+        echo 'Acquire::Check-Valid-Until "false";' > /etc/apt/apt.conf.d/99no-check-valid-until
+    fi
+
     # System update
-    apt update -y
-    apt upgrade -y
-    apt dist-upgrade -y
+    apt update -y || true
+    apt upgrade -y || true
+    apt dist-upgrade -y || true
 
     # Install Ruby and lolcat
     if ! dpkg -s ruby >/dev/null 2>&1; then
@@ -567,6 +579,7 @@ function udp_mini() {
     chmod +x /usr/bin/*
     cd /usr/bin
     sed -i 's/\r//' limit-ip
+    ln -sf /usr/bin/limit-ip /usr/bin/files-ip   # kompatibilitas nama lama (units lama pakai files-ip)
     cd /root
 
     cat > /etc/systemd/system/vmip.service << EOF
@@ -575,7 +588,7 @@ Description=VMess IP Limit
 After=network.target
 [Service]
 WorkingDirectory=/root
-ExecStart=/usr/bin/files-ip vmip
+ExecStart=/usr/bin/limit-ip vmip
 Restart=always
 [Install]
 WantedBy=multi-user.target
@@ -587,7 +600,7 @@ Description=VLESS IP Limit
 After=network.target
 [Service]
 WorkingDirectory=/root
-ExecStart=/usr/bin/files-ip vlip
+ExecStart=/usr/bin/limit-ip vlip
 Restart=always
 [Install]
 WantedBy=multi-user.target
@@ -599,7 +612,7 @@ Description=Trojan IP Limit
 After=network.target
 [Service]
 WorkingDirectory=/root
-ExecStart=/usr/bin/files-ip trip
+ExecStart=/usr/bin/limit-ip trip
 Restart=always
 [Install]
 WantedBy=multi-user.target
